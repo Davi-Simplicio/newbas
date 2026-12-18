@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local SQLite DB & Watcher state
+data/
+*.db
+*.db-shm
+*.db-wal
+watcher-state.json
+
+# Env
+.env
+.env.local
