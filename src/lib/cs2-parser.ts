@@ -34,6 +34,8 @@ export interface ParsedPlayerStats {
   deaths: number;
   assists: number;
   damage: number;
+  headshots: number;
+  flashAssists: number;
 }
 
 export interface ParsedMatchSummary {
@@ -71,6 +73,8 @@ function ensurePlayer(
       deaths: 0,
       assists: 0,
       damage: 0,
+      headshots: 0,
+      flashAssists: 0,
     };
   } else {
     if (name) map[steamId64].lastName = name;
@@ -167,7 +171,7 @@ export function parseCs2LogLines(
 
     switch (event.name) {
       case "killed": {
-        const { attacker, victim } = event.payload;
+        const { attacker, victim, modifiers } = event.payload;
         if (isPlayerEntity(attacker)) {
           const p = ensurePlayer(
             state.players,
@@ -177,6 +181,9 @@ export function parseCs2LogLines(
           );
           if (!isPlayerEntity(victim) || attacker.steamId64 !== victim.steamId64) {
             p.kills += 1;
+            if (Array.isArray(modifiers) && modifiers.includes("headshot")) {
+              p.headshots += 1;
+            }
           }
         }
         if (isPlayerEntity(victim)) {
@@ -192,7 +199,7 @@ export function parseCs2LogLines(
       }
 
       case "assisted": {
-        const { assistant } = event.payload;
+        const { assistant, flashAssist } = event.payload;
         if (isPlayerEntity(assistant)) {
           const p = ensurePlayer(
             state.players,
@@ -201,6 +208,9 @@ export function parseCs2LogLines(
             mapCsTeam(assistant.team)
           );
           p.assists += 1;
+          if (flashAssist) {
+            p.flashAssists += 1;
+          }
         }
         break;
       }

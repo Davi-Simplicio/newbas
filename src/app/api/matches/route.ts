@@ -70,6 +70,8 @@ export async function POST(req: Request) {
       deaths?: number;
       assists?: number;
       damage?: number;
+      headshots?: number;
+      flash_assists?: number;
       play_weight?: number;
     }> = Array.isArray(body.participants) ? body.participants : [];
 
@@ -93,8 +95,8 @@ export async function POST(req: Request) {
       ).run(matchId, game.id, vetoRoomCode, mapName, teamAScore, teamBScore);
 
       const insertPart = db.prepare(
-        `INSERT INTO match_participants (match_id, player_id, team, kills, deaths, assists, damage, play_weight)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO match_participants (match_id, player_id, team, kills, deaths, assists, damage, headshots, flash_assists, play_weight)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       for (const p of participants) {
@@ -106,6 +108,8 @@ export async function POST(req: Request) {
           Number(p.deaths ?? 0),
           Number(p.assists ?? 0),
           Number(p.damage ?? 0),
+          Number(p.headshots ?? 0),
+          Number(p.flash_assists ?? 0),
           Number(p.play_weight ?? 1.0)
         );
       }

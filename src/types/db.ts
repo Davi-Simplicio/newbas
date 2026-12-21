@@ -30,12 +30,14 @@ export interface PlayerRating {
   game_id: string;
   mu: number;
   sigma: number;
+  points: number;
   matches_played: number;
 }
 
 export interface PlayerWithStats extends Player {
   mu: number;
   sigma: number;
+  points: number;
   ordinal: number; // mu - 3 * sigma (conservative skill display) or display score
   matches_played: number;
   wins: number;
@@ -94,6 +96,8 @@ export interface UnmatchedPlayerEntry {
   deaths: number;
   assists: number;
   damage: number;
+  headshots?: number;
+  flash_assists?: number;
 }
 
 export interface RatingDelta {
@@ -104,6 +108,9 @@ export interface RatingDelta {
   mu_after: number;
   sigma_before: number;
   sigma_after: number;
+  points_before?: number;
+  points_after?: number;
+  points_delta?: number;
 }
 
 export interface MatchParticipant {
@@ -116,7 +123,103 @@ export interface MatchParticipant {
   deaths: number;
   assists: number;
   damage: number;
+  headshots: number;
+  flash_assists: number;
   play_weight: number;
+}
+
+export interface PlayerMapStat {
+  map_name: string;
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  win_rate: number;
+  rounds: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  damage: number;
+  headshots: number;
+  kd: number;
+  adr: number;
+  hs_pct: number;
+}
+
+export interface PlayerSynergyStat {
+  player_id: string;
+  nickname: string;
+  matches: number;
+  wins: number;
+  losses: number;
+  win_rate: number;
+}
+
+export interface PlayerMatchEntry {
+  match_id: string;
+  map_name: string;
+  played_at: string;
+  team: "A" | "B";
+  team_score: number;
+  opponent_score: number;
+  result: "W" | "L" | "D";
+  rounds: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  damage: number;
+  headshots: number;
+  flash_assists: number;
+  kd: number;
+  adr: number;
+  hs_pct: number;
+  mu_before: number | null;
+  mu_after: number | null;
+  mu_delta: number | null;
+  points_before: number | null;
+  points_after: number | null;
+  points_delta: number | null;
+}
+
+export interface PlayerProfileStats {
+  player: PlayerWithStats;
+  summary: {
+    matches: number;
+    wins: number;
+    losses: number;
+    draws: number;
+    win_rate: number;
+    total_rounds: number;
+    kills: number;
+    deaths: number;
+    assists: number;
+    damage: number;
+    headshots: number;
+    flash_assists: number;
+    kd: number;
+    kd_diff: number;
+    adr: number;
+    hs_pct: number;
+    kpr: number;
+    dpr: number;
+    apr: number;
+    rating_est: number; // HLTV 2.0-style approximate rating
+    current_streak: { type: "W" | "L" | "D" | null; count: number };
+    recent_form: Array<"W" | "L" | "D">;
+  };
+  rating_history: Array<{
+    match_id: string;
+    played_at: string;
+    map_name: string;
+    mu: number;
+    delta: number;
+    points: number;
+    points_delta: number;
+  }>;
+  maps: PlayerMapStat[];
+  best_teammates: PlayerSynergyStat[];
+  vs_opponents: PlayerSynergyStat[];
+  recent_matches: PlayerMatchEntry[];
 }
 
 export interface Match {

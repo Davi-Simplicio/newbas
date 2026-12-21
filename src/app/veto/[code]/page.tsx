@@ -2,17 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import {
-  Ban,
-  CheckCircle2,
-  Copy,
-  Check,
-  Radio,
-  RotateCcw,
-  Terminal,
-  Shield,
-  Sparkles,
-} from "lucide-react";
+import { Check, Copy, RotateCcw } from "lucide-react";
 import type { PlayerWithStats, VetoRoom } from "@/types/db";
 import { generateCs2Commands } from "@/lib/cs2-commands";
 
@@ -39,13 +29,11 @@ export default function VetoRoomPage() {
   useEffect(() => {
     if (!code) return;
 
-    // Initial fetch
     fetch(`/api/veto/${code}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Room not found"))))
       .then((d) => setRoom(d.room))
       .catch((err) => setError(err.message));
 
-    // Real-time SSE subscription
     const es = new EventSource(`/api/veto/${code}/events`);
     es.onopen = () => setConnected(true);
     es.onmessage = (ev) => {
@@ -53,7 +41,7 @@ export default function VetoRoomPage() {
         const updated = JSON.parse(ev.data) as VetoRoom;
         setRoom(updated);
       } catch {
-        // Ignore non-JSON pings
+        // Ignore keepalive pings
       }
     };
     es.onerror = () => setConnected(false);
@@ -78,7 +66,7 @@ export default function VetoRoomPage() {
     if (!room || room.state.phase === "completed") return false;
     const expectedCaptainId =
       room.state.turnTeam === "A" ? room.captain_a_id : room.captain_b_id;
-    if (!expectedCaptainId) return true; // Open mode
+    if (!expectedCaptainId) return true;
     return selectedIdentityId === expectedCaptainId;
   }, [room, selectedIdentityId]);
 
@@ -149,10 +137,12 @@ export default function VetoRoomPage() {
 
   if (!room) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-[#121722] p-8 text-center">
-        <p className="text-sm text-slate-400">
-          {error ? error : "Loading veto room..."}
-        </p>
+      <div className="card card-border bg-base-100">
+        <div className="card-body py-10 text-center">
+          <p className="text-sm opacity-70">
+            {error ? error : "Loading veto room..."}
+          </p>
+        </div>
       </div>
     );
   }
@@ -162,171 +152,158 @@ export default function VetoRoomPage() {
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-[#121722] p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-medium">
-            <Radio
-              className={`h-3.5 w-3.5 ${
-                connected ? "animate-pulse text-emerald-400" : "text-slate-500"
+      <div className="card card-border bg-base-100">
+        <div className="card-body flex-row flex-wrap items-center justify-between gap-4 p-4">
+          <div className="flex items-center gap-3">
+            <span
+              className={`badge badge-sm ${
+                connected ? "badge-success" : "badge-ghost"
               }`}
-            />
-            <span className={connected ? "text-emerald-300" : "text-slate-400"}>
-              {connected ? "Live Sync" : "Reconnecting"}
+            >
+              {connected ? "Live" : "Offline"}
             </span>
-          </div>
-          <div>
-            <h1 className="font-mono text-lg font-bold text-white">
-              Room #{room.code}
-            </h1>
-            <p className="text-xs text-slate-400">
-              Mode:{" "}
-              <span className="font-semibold uppercase text-amber-300">
+            <div>
+              <h1 className="font-mono text-lg font-bold">Room #{room.code}</h1>
+              <p className="text-xs opacity-70">
                 {room.mode === "premier"
                   ? "Premier (1-2-1 + Random Draw)"
                   : "Classic Alternating Bans"}
-              </span>
-            </p>
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={selectedIdentityId}
-            onChange={(e) => setSelectedIdentityId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-amber-500 focus:outline-none"
-          >
-            <option value="">Spectating (Pick your name)</option>
-            {players.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nickname}
-                {p.id === room.captain_a_id
-                  ? " (Captain A)"
-                  : p.id === room.captain_b_id
-                    ? " (Captain B)"
-                    : ""}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedIdentityId}
+              onChange={(e) => setSelectedIdentityId(e.target.value)}
+              className="select select-sm select-bordered"
+            >
+              <option value="">Spectating (Pick your name)</option>
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nickname}
+                  {p.id === room.captain_a_id
+                    ? " (Captain A)"
+                    : p.id === room.captain_b_id
+                      ? " (Captain B)"
+                      : ""}
+                </option>
+              ))}
+            </select>
 
-          <button
-            type="button"
-            onClick={() => copyText(window.location.href, "link")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
-          >
-            {copiedLink ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copiedLink ? "Link Copied" : "Share Link"}
-          </button>
+            <button
+              type="button"
+              onClick={() => copyText(window.location.href, "link")}
+              className="btn btn-sm btn-outline"
+            >
+              {copiedLink ? (
+                <Check className="h-4 w-4 stroke-[1.75]" />
+              ) : (
+                <Copy className="h-4 w-4 stroke-[1.75]" />
+              )}
+              {copiedLink ? "Copied" : "Copy link"}
+            </button>
 
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="btn btn-sm btn-ghost"
+            >
+              <RotateCcw className="h-4 w-4 stroke-[1.75]" />
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Turn / Decider Banner */}
       {room.state.phase === "completed" && deciderEntry ? (
-        <div className="rounded-2xl border border-emerald-500/50 bg-emerald-500/10 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Sparkles className="h-7 w-7 text-emerald-400" />
+        <div className="card card-border border-success bg-base-100">
+          <div className="card-body gap-4 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                <span className="badge badge-success badge-sm mb-1">
                   Decider Map Locked
-                </p>
-                <h2 className="text-2xl font-bold text-white">
+                </span>
+                <h2 className="text-2xl font-bold">
                   {deciderEntry.name}{" "}
-                  <span className="font-mono text-base font-normal text-emerald-300/80">
+                  <span className="font-mono text-base font-normal opacity-70">
                     ({deciderEntry.slug})
                   </span>
                 </h2>
               </div>
+              <button
+                type="button"
+                onClick={() => copyText(cs2Commands, "cmds")}
+                className="btn btn-success btn-sm"
+              >
+                {copiedCmds ? (
+                  <Check className="h-4 w-4 stroke-[1.75]" />
+                ) : (
+                  <Copy className="h-4 w-4 stroke-[1.75]" />
+                )}
+                {copiedCmds ? "Copied" : "Copy CS2 commands"}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => copyText(cs2Commands, "cmds")}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-            >
-              {copiedCmds ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <Terminal className="h-4 w-4" />
-              )}
-              {copiedCmds ? "Copied CS2 Commands!" : "Copy CS2 Commands"}
-            </button>
-          </div>
 
-          <div className="mt-4 rounded-xl border border-slate-800 bg-[#0b0e14] p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Host Console Commands
-              </span>
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={enableCstv}
-                  onChange={(e) => setEnableCstv(e.target.checked)}
-                  className="accent-emerald-500"
-                />
-                Include CSTV demo recording (`tv_enable 1`)
-              </label>
+            <div className="rounded border border-base-300 bg-base-200 p-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase opacity-70">
+                  Host Console Commands
+                </span>
+                <label className="label cursor-pointer gap-2 p-0">
+                  <input
+                    type="checkbox"
+                    checked={enableCstv}
+                    onChange={(e) => setEnableCstv(e.target.checked)}
+                    className="checkbox checkbox-xs checkbox-success"
+                  />
+                  <span className="label-text text-xs">
+                    Include CSTV demo recording (tv_enable 1)
+                  </span>
+                </label>
+              </div>
+              <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-success">
+                {cs2Commands}
+              </pre>
             </div>
-            <pre className="overflow-x-auto font-mono text-xs leading-relaxed text-emerald-300">
-              {cs2Commands}
-            </pre>
           </div>
         </div>
       ) : (
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 ${
-            room.state.turnTeam === "A"
-              ? "border-cyan-500/40 bg-cyan-500/10"
-              : "border-orange-500/40 bg-orange-500/10"
+          role="alert"
+          className={`alert ${
+            room.state.turnTeam === "A" ? "alert-info" : "alert-warning"
           }`}
         >
-          <div className="flex items-center gap-3">
-            <Shield
-              className={`h-5 w-5 ${
-                room.state.turnTeam === "A" ? "text-cyan-400" : "text-orange-400"
-              }`}
-            />
-            <div>
-              <p className="text-sm font-bold text-white">
-                Team {room.state.turnTeam}{" "}
-                {room.state.turnTeam === "A" && captainA
-                  ? `(${captainA.nickname})`
-                  : room.state.turnTeam === "B" && captainB
-                    ? `(${captainB.nickname})`
-                    : ""}
-                {" — "}
-                {room.state.turnAction === "ban"
-                  ? "BAN 1 Map"
-                  : `PICK ${room.state.remainingPicksThisTurn} Map${
-                      room.state.remainingPicksThisTurn > 1 ? "s" : ""
-                    }`}
-              </p>
-              <p className="text-xs text-slate-300">
-                {canActNow
-                  ? "Click a map card below to submit your choice."
-                  : `Waiting for Team ${room.state.turnTeam}'s captain to act (select your name above if you are captain).`}
-              </p>
-            </div>
+          <div>
+            <h3 className="font-bold">
+              Team {room.state.turnTeam}{" "}
+              {room.state.turnTeam === "A" && captainA
+                ? `(${captainA.nickname})`
+                : room.state.turnTeam === "B" && captainB
+                  ? `(${captainB.nickname})`
+                  : ""}
+              {" — "}
+              {room.state.turnAction === "ban"
+                ? "BAN 1 Map"
+                : `PICK ${room.state.remainingPicksThisTurn} Map${
+                    room.state.remainingPicksThisTurn > 1 ? "s" : ""
+                  }`}
+            </h3>
+            <p className="text-xs">
+              {canActNow
+                ? "Click a map card below to submit your choice."
+                : `Waiting for Team ${room.state.turnTeam}'s captain to act.`}
+            </p>
           </div>
         </div>
       )}
 
       {error && (
-        <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs text-rose-300">
-          {error}
-        </p>
+        <div role="alert" className="alert alert-error alert-soft py-2 text-xs">
+          <span>{error}</span>
+        </div>
       )}
 
       {/* Map Grid */}
@@ -344,112 +321,104 @@ export default function VetoRoomPage() {
               type="button"
               disabled={!isAvailable || !canActNow || acting}
               onClick={() => handleMapClick(m.slug)}
-              className={`group relative flex flex-col justify-between rounded-xl border p-4 text-left transition ${
+              className={`card card-border text-left transition ${
                 isDecider
-                  ? "border-emerald-400 bg-emerald-500/15 ring-2 ring-emerald-400/40"
+                  ? "border-success bg-success/10"
                   : isBanned
-                    ? "border-rose-900/50 bg-slate-900/40 opacity-50"
+                    ? "border-base-300 bg-base-200 opacity-45"
                     : isPicked
-                      ? "border-amber-500/60 bg-amber-500/10"
+                      ? "border-warning bg-warning/10"
                       : isAvailable && canActNow
-                        ? "border-slate-700 bg-[#121722] hover:border-amber-400 hover:bg-slate-800/80"
-                        : "border-slate-800 bg-[#121722]/70"
+                        ? "border-base-300 bg-base-100 hover:border-primary cursor-pointer"
+                        : "border-base-300 bg-base-100 opacity-80"
               }`}
             >
-              <div className="flex items-start justify-between">
+              <div className="card-body justify-between gap-4 p-4">
                 <div>
                   <h3
                     className={`text-base font-bold ${
-                      isBanned ? "line-through text-slate-500" : "text-white"
+                      isBanned ? "line-through" : ""
                     }`}
                   >
                     {m.name}
                   </h3>
-                  <p className="font-mono text-xs text-slate-500">{m.slug}</p>
+                  <p className="font-mono text-xs opacity-60">{m.slug}</p>
                 </div>
-                {isDecider ? (
-                  <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                ) : isBanned ? (
-                  <Ban className="h-5 w-5 text-rose-500" />
-                ) : isPicked ? (
-                  <Check className="h-5 w-5 text-amber-400" />
-                ) : null}
-              </div>
 
-              <div className="mt-4">
-                {isDecider ? (
-                  <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-300">
-                    Decider
-                  </span>
-                ) : isBanned ? (
-                  <span className="rounded bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase text-rose-400">
-                    Banned
-                  </span>
-                ) : isPicked ? (
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold uppercase text-amber-300">
-                    Picked (Pool of 4)
-                  </span>
-                ) : isAvailable && canActNow ? (
-                  <span className="text-xs font-medium text-amber-400 opacity-80 group-hover:opacity-100">
-                    Click to {room.state.turnAction?.toUpperCase()}
-                  </span>
-                ) : (
-                  <span className="text-xs text-slate-500">Available</span>
-                )}
+                <div>
+                  {isDecider ? (
+                    <span className="badge badge-success badge-sm">Decider</span>
+                  ) : isBanned ? (
+                    <span className="badge badge-error badge-sm">Banned</span>
+                  ) : isPicked ? (
+                    <span className="badge badge-warning badge-sm">
+                      Picked (Pool of 4)
+                    </span>
+                  ) : isAvailable && canActNow ? (
+                    <span className="badge badge-primary badge-outline badge-sm">
+                      Click to {room.state.turnAction?.toUpperCase()}
+                    </span>
+                  ) : (
+                    <span className="badge badge-ghost badge-sm">Available</span>
+                  )}
+                </div>
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Action Log */}
+      {/* Action Timeline */}
       {room.state.actions.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-[#121722] p-4">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Veto Timeline
-          </h3>
-          <ol className="space-y-1.5 text-xs">
-            {room.state.actions.map((a) => {
-              const mapName =
-                room.map_pool.find((m) => m.slug === a.mapSlug)?.name ?? a.mapSlug;
-              return (
-                <li
-                  key={a.step}
-                  className="flex items-center justify-between rounded bg-slate-900/60 px-3 py-2"
-                >
-                  <span>
-                    <span className="mr-2 font-mono text-slate-500">
-                      #{a.step}
+        <div className="card card-border bg-base-100">
+          <div className="card-body p-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider opacity-60 mb-2">
+              Veto Timeline
+            </h3>
+            <ol className="space-y-1.5 text-xs">
+              {room.state.actions.map((a) => {
+                const mapName =
+                  room.map_pool.find((m) => m.slug === a.mapSlug)?.name ??
+                  a.mapSlug;
+                return (
+                  <li
+                    key={a.step}
+                    className="flex items-center justify-between rounded bg-base-200 px-3 py-2"
+                  >
+                    <span>
+                      <span className="mr-2 font-mono opacity-50">
+                        #{a.step}
+                      </span>
+                      <span
+                        className={
+                          a.team === "A"
+                            ? "font-bold text-info"
+                            : a.team === "B"
+                              ? "font-bold text-warning"
+                              : "font-bold text-success"
+                        }
+                      >
+                        {a.team === "SERVER"
+                          ? "Server Random Draw"
+                          : `Team ${a.team}${a.actorName ? ` (${a.actorName})` : ""}`}
+                      </span>{" "}
+                      <span className="opacity-70">
+                        {a.type === "ban"
+                          ? "banned"
+                          : a.type === "pick"
+                            ? "picked"
+                            : "selected"}
+                      </span>{" "}
+                      <span className="font-bold">{mapName}</span>
                     </span>
-                    <span
-                      className={
-                        a.team === "A"
-                          ? "font-semibold text-cyan-400"
-                          : a.team === "B"
-                            ? "font-semibold text-orange-400"
-                            : "font-semibold text-emerald-400"
-                      }
-                    >
-                      {a.team === "SERVER"
-                        ? "Server Random Draw"
-                        : `Team ${a.team}${a.actorName ? ` (${a.actorName})` : ""}`}
-                    </span>{" "}
-                    <span className="text-slate-400">
-                      {a.type === "ban"
-                        ? "banned"
-                        : a.type === "pick"
-                          ? "picked"
-                          : "selected"}
-                    </span>{" "}
-                    <span className="font-semibold text-white">{mapName}</span>
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-500">
-                    {new Date(a.timestamp).toLocaleTimeString()}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+                    <span className="font-mono text-[10px] opacity-50">
+                      {new Date(a.timestamp).toLocaleTimeString()}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       )}
     </div>

@@ -19,9 +19,9 @@ export interface TeamSplit {
 }
 
 export const SEED_TIERS = {
-  low: { label: "Low Tier", mu: 18.0, sigma: 8.333 },
-  mid: { label: "Mid Tier", mu: 25.0, sigma: 8.333 },
-  high: { label: "High Tier", mu: 32.0, sigma: 8.333 },
+  low: { label: "3. Newba", mu: 18.0, sigma: 8.333 },
+  mid: { label: "2. Bagre", mu: 25.0, sigma: 8.333 },
+  high: { label: "1. Noob", mu: 32.0, sigma: 8.333 },
 } as const;
 
 export function getDisplayOrdinal(mu: number, sigma: number): number {

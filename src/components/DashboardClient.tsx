@@ -3,18 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Shuffle,
-  Swords,
-  Users,
-  Trophy,
-  AlertCircle,
-  Sparkles,
-  Check,
-  ArrowRight,
-} from "lucide-react";
+import { ArrowUpRight, Shuffle } from "lucide-react";
 import type { Match, PlayerWithStats } from "@/types/db";
 import type { TeamSplit } from "@/lib/balancer";
+import { RANKS } from "@/lib/ranks";
+import { RankBadge, RankCard } from "@/components/RankBadge";
 
 interface DashboardClientProps {
   initialPlayers: PlayerWithStats[];
@@ -60,7 +53,7 @@ export function DashboardClient({
       const active = (data.players as PlayerWithStats[]).filter((p) => p.is_active);
       setSelectedIds(active.slice(0, 10).map((p) => p.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to seed demo players");
+      setError(err instanceof Error ? err.message : "Failed to load sample roster");
     } finally {
       setSeeding(false);
     }
@@ -85,7 +78,11 @@ export function DashboardClient({
     }
   }
 
-  async function handleStartVeto(split: TeamSplit, idx: number, mode: "classic" | "premier") {
+  async function handleStartVeto(
+    split: TeamSplit,
+    idx: number,
+    mode: "classic" | "premier"
+  ) {
     setCreatingVetoIdx(idx);
     setError(null);
     try {
@@ -112,237 +109,240 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6">
-      {/* Pending Match Review Banner */}
+      {/* Pending Match Review Notice */}
       {pendingMatches.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 text-amber-400" />
-            <div>
-              <p className="text-sm font-semibold text-amber-200">
-                {pendingMatches.length} match
-                {pendingMatches.length > 1 ? "es" : ""} waiting for confirmation
-              </p>
-              <p className="text-xs text-amber-300/80">
-                Review scores, link any unmatched SteamID64s, and apply OpenSkill ratings.
-              </p>
-            </div>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded border border-warning/40 bg-base-100 px-4 py-3"
+        >
+          <div>
+            <p className="text-sm font-semibold text-warning">
+              {pendingMatches.length} match
+              {pendingMatches.length > 1 ? "es" : ""} pending confirmation
+            </p>
+            <p className="text-xs text-base-content/65">
+              Verify scores and confirm to apply OpenSkill rating updates.
+            </p>
           </div>
-          <Link
-            href="/matches"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-400"
-          >
-            Review Matches <ArrowRight className="h-3.5 w-3.5" />
+          <Link href="/matches" className="btn btn-sm btn-neutral">
+            Review
+            <ArrowUpRight className="h-4 w-4 stroke-[1.75]" />
           </Link>
         </div>
       )}
 
       {/* Empty State */}
       {players.length === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-8 text-center">
-          <Users className="mx-auto h-10 w-10 text-amber-400" />
-          <h2 className="mt-3 text-lg font-semibold text-white">
-            Your Roster Is Empty
-          </h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">
-            Add your friends on the Players page—or load 10 sample players to test
-            the OpenSkill team balancer and real-time map veto right away.
+        <div className="rounded border border-base-300 bg-base-100 p-6">
+          <h2 className="text-base font-semibold">No players in roster</h2>
+          <p className="mt-1 text-sm text-base-content/65">
+            Add players manually or load 10 sample players to test team splitting and veto rooms.
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
               onClick={handleSeedDemo}
               disabled={seeding}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:opacity-50"
+              className="btn btn-primary btn-sm"
             >
-              <Sparkles className="h-4 w-4" />
-              {seeding ? "Loading..." : "Load 10 Demo Players"}
+              {seeding ? "Loading..." : "Load 10 sample players"}
             </button>
-            <Link
-              href="/players"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
-            >
-              Add Players Manually
+            <Link href="/players" className="btn btn-outline btn-sm">
+              Open roster
             </Link>
           </div>
         </div>
       )}
 
+      {/* Primary Workspace: Standings + Lobby Balancer */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Leaderboard */}
-        <section className="space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-amber-400" />
-              <h1 className="text-xl font-bold text-white">Leaderboard</h1>
+        {/* Left: Standings + Rank Tiers */}
+        <section className="space-y-6 lg:col-span-7">
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h1 className="text-lg font-bold tracking-tight">Standings</h1>
+              <Link
+                href="/players"
+                className="text-xs font-medium text-base-content/60 hover:text-base-content"
+              >
+                Edit roster
+              </Link>
             </div>
-            <Link
-              href="/players"
-              className="text-xs font-medium text-amber-400 hover:text-amber-300"
-            >
-              Manage Roster →
-            </Link>
-          </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#121722]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase tracking-wider text-slate-400">
-                  <tr>
-                    <th className="px-4 py-3">#</th>
-                    <th className="px-4 py-3">Player</th>
-                    <th className="px-4 py-3 text-right">Skill (μ)</th>
-                    <th className="px-4 py-3 text-right">W–L</th>
-                    <th className="px-4 py-3 text-right">Win %</th>
-                    <th className="px-4 py-3 text-right">K/D</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70">
-                  {players.map((p, i) => {
-                    const totalDecided = p.wins + p.losses;
-                    const winPct =
-                      totalDecided > 0
-                        ? Math.round((p.wins / totalDecided) * 100)
-                        : null;
-                    const kd =
-                      p.total_deaths > 0
-                        ? (p.total_kills / p.total_deaths).toFixed(2)
-                        : p.total_kills > 0
-                          ? p.total_kills.toFixed(2)
-                          : "—";
+            <div className="overflow-hidden rounded border border-base-300 bg-base-100">
+              <div className="overflow-x-auto">
+                <table className="table table-sm">
+                  <thead>
+                    <tr className="border-b border-base-300 text-[11px] uppercase tracking-wider text-base-content/55">
+                      <th className="w-10">#</th>
+                      <th>Player</th>
+                      <th>Rank</th>
+                      <th className="text-right">PTS</th>
+                      <th className="text-right">W–L</th>
+                      <th className="text-right">WR</th>
+                      <th className="text-right">K/D</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {players.map((p, i) => {
+                      const decided = p.wins + p.losses;
+                      const winPct =
+                        decided > 0
+                          ? Math.round((p.wins / decided) * 100)
+                          : null;
+                      const kd =
+                        p.total_deaths > 0
+                          ? (p.total_kills / p.total_deaths).toFixed(2)
+                          : p.total_kills > 0
+                            ? p.total_kills.toFixed(2)
+                            : "—";
 
-                    return (
-                      <tr
-                        key={p.id}
-                        className="transition hover:bg-slate-800/35"
-                      >
-                        <td className="px-4 py-3 font-mono text-xs text-slate-500">
-                          {i + 1}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-white">
-                              {p.nickname}
-                            </span>
-                            {!p.is_active && (
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                                inactive
+                      return (
+                        <tr
+                          key={p.id}
+                          className="border-b border-base-300/60 last:border-b-0 hover:bg-base-200/70"
+                        >
+                          <td className="font-mono text-xs text-base-content/50">
+                            {i + 1}
+                          </td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              <Link
+                                href={`/players/${p.id}`}
+                                className="font-medium hover:underline"
+                              >
+                                {p.nickname}
+                              </Link>
+                              {!p.is_active && (
+                                <span className="rounded-sm bg-base-300 px-1.5 py-0.5 text-[10px] text-base-content/60">
+                                  inactive
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <RankBadge points={p.points} size="xs" />
+                          </td>
+                          <td className="text-right font-mono text-xs font-semibold">
+                            {p.points.toLocaleString()}
+                          </td>
+                          <td className="text-right font-mono text-xs text-base-content/80">
+                            {p.wins}–{p.losses}
+                            {p.draws > 0 ? `–${p.draws}` : ""}
+                          </td>
+                          <td className="text-right font-mono text-xs">
+                            {winPct !== null ? (
+                              <span
+                                className={
+                                  winPct >= 50 ? "text-success" : "text-error"
+                                }
+                              >
+                                {winPct}%
                               </span>
+                            ) : (
+                              <span className="text-base-content/40">—</span>
                             )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono">
-                          <span className="font-semibold text-amber-300">
-                            {p.mu.toFixed(1)}
-                          </span>
-                          <span className="ml-1 text-xs text-slate-500">
-                            ±{p.sigma.toFixed(1)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
-                          {p.wins}–{p.losses}
-                          {p.draws > 0 ? `–${p.draws}` : ""}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs">
-                          {winPct !== null ? (
-                            <span
-                              className={
-                                winPct >= 50
-                                  ? "text-emerald-400"
-                                  : "text-rose-400"
-                              }
-                            >
-                              {winPct}%
-                            </span>
-                          ) : (
-                            <span className="text-slate-500">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
-                          {kd}
+                          </td>
+                          <td className="text-right font-mono text-xs text-base-content/80">
+                            {kd}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {players.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="py-8 text-center text-xs text-base-content/50"
+                        >
+                          No players recorded.
                         </td>
                       </tr>
-                    );
-                  })}
-                  {players.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className="px-4 py-8 text-center text-sm text-slate-500"
-                      >
-                        No players yet.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {/* Rank Tiers Reference */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-base-content/55">
+                Rank Tiers
+              </h2>
+              <span className="font-mono text-[11px] text-base-content/50">
+                Win +30 · Loss -25 · Kill +1.5 · Assist +0.5 · Death -1.5 · HS +0.5
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {RANKS.map((rank) => (
+                <RankCard key={rank.id} rank={rank} />
+              ))}
             </div>
           </div>
         </section>
 
-        {/* Right: Attendance & OpenSkill Team Balancer */}
-        <section className="space-y-4 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Shuffle className="h-5 w-5 text-cyan-400" />
-              <h2 className="text-xl font-bold text-white">
-                Tonight&apos;s Lobby
-              </h2>
-            </div>
-            <span className="rounded-full bg-slate-800 px-2.5 py-1 font-mono text-xs text-slate-300">
+        {/* Right: Lobby Attendance & Team Split */}
+        <section className="space-y-3 lg:col-span-5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-lg font-bold tracking-tight">Lobby</h2>
+            <span className="font-mono text-xs text-base-content/60">
               {selectedIds.length} selected
             </span>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#121722] p-4 space-y-4">
+          <div className="rounded border border-base-300 bg-base-100 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
+              <div className="join">
                 <button
                   type="button"
                   onClick={() => selectTopN(10)}
-                  className="rounded-md bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
+                  className="btn btn-xs btn-neutral join-item"
                 >
-                  5v5 (10)
+                  5v5
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTopN(9)}
-                  className="rounded-md bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
+                  className="btn btn-xs btn-neutral join-item"
                 >
-                  5v4 (9)
+                  5v4
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTopN(8)}
-                  className="rounded-md bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
+                  className="btn btn-xs btn-neutral join-item"
                 >
-                  4v4 (8)
+                  4v4
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTopN(7)}
-                  className="rounded-md bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
+                  className="btn btn-xs btn-neutral join-item"
                 >
-                  4v3 (7)
+                  4v3
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedIds([])}
-                  className="rounded-md bg-slate-800 px-2.5 py-1 text-xs text-slate-400 hover:bg-slate-700"
+                  className="btn btn-xs btn-ghost join-item"
                 >
                   Clear
                 </button>
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-base-content/75">
                 <input
                   type="checkbox"
                   checked={avoidRepeats}
                   onChange={(e) => setAvoidRepeats(e.target.checked)}
-                  className="rounded border-slate-600 bg-slate-900 accent-amber-500"
+                  className="checkbox checkbox-xs checkbox-primary"
                 />
-                Mix recent teammates
+                Avoid recent teammates
               </label>
             </div>
 
-            <div className="grid max-h-60 grid-cols-2 gap-2 overflow-y-auto pr-1">
+            <div className="grid max-h-72 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
               {activePlayers.map((p) => {
                 const checked = selectedIds.includes(p.id);
                 return (
@@ -350,16 +350,15 @@ export function DashboardClient({
                     key={p.id}
                     type="button"
                     onClick={() => togglePlayer(p.id)}
-                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition ${
+                    className={`flex items-center justify-between rounded-sm border px-2.5 py-2 text-left text-xs transition-colors ${
                       checked
-                        ? "border-amber-500/60 bg-amber-500/10 text-white"
-                        : "border-slate-800 bg-slate-900/50 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                        ? "border-primary bg-primary/15 text-base-content"
+                        : "border-base-300 bg-base-200/50 text-base-content/70 hover:bg-base-200"
                     }`}
                   >
                     <span className="truncate font-medium">{p.nickname}</span>
-                    <span className="ml-2 flex items-center gap-1 font-mono text-[11px] text-slate-400">
-                      {p.mu.toFixed(0)}
-                      {checked && <Check className="h-3.5 w-3.5 text-amber-400" />}
+                    <span className="ml-2 font-mono text-[11px] opacity-65">
+                      {p.points}
                     </span>
                   </button>
                 );
@@ -367,7 +366,7 @@ export function DashboardClient({
             </div>
 
             {error && (
-              <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              <p className="rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-xs text-error">
                 {error}
               </p>
             )}
@@ -376,74 +375,73 @@ export function DashboardClient({
               type="button"
               onClick={handleBalance}
               disabled={loading || selectedIds.length < 2 || selectedIds.length > 14}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+              className="btn btn-primary btn-sm btn-block"
             >
-              <Swords className="h-4 w-4" />
+              <Shuffle className="h-4 w-4 stroke-[1.75]" />
               {loading
-                ? "Evaluating splits..."
+                ? "Calculating..."
                 : selectedIds.length < 2
                   ? "Select at least 2 players"
-                  : `Balance ${Math.ceil(selectedIds.length / 2)}v${Math.floor(selectedIds.length / 2)} (Top 3 Splits)`}
+                  : `Split ${Math.ceil(selectedIds.length / 2)}v${Math.floor(selectedIds.length / 2)}`}
             </button>
           </div>
         </section>
       </div>
 
-      {/* Top 3 Balanced Splits */}
+      {/* Balanced Splits Output */}
       {splits.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-lg font-bold text-white">
-            Top 3 Balanced Splits (OpenSkill)
+        <section className="space-y-3">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-base-content/70">
+            Recommended Splits
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {splits.map((split, idx) => (
               <div
                 key={idx}
-                className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#121722] p-4"
+                className="flex flex-col justify-between gap-4 rounded border border-base-300 bg-base-100 p-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
-                      Option #{idx + 1}
+                    <span className="font-mono text-xs font-bold text-base-content/75">
+                      Split #{idx + 1}
                     </span>
-                    <span className="font-mono text-xs text-slate-400">
-                      {(split.winProbA * 100).toFixed(1)}% vs{" "}
+                    <span className="font-mono text-xs text-base-content/65">
+                      {(split.winProbA * 100).toFixed(1)}% /{" "}
                       {(split.winProbB * 100).toFixed(1)}%
                     </span>
                   </div>
 
-                  {/* Win Probability Bar */}
-                  <div className="flex h-2 overflow-hidden rounded-full bg-slate-800">
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-sm bg-base-300">
                     <div
-                      className="bg-cyan-400"
+                      className="bg-info"
                       style={{ width: `${split.winProbA * 100}%` }}
                     />
                     <div
-                      className="bg-orange-400"
+                      className="bg-warning"
                       style={{ width: `${split.winProbB * 100}%` }}
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
-                        Team A · CT ({split.avgMuA.toFixed(1)})
+                      <p className="mb-1.5 text-[11px] font-semibold uppercase text-info">
+                        Team A · {split.avgMuA.toFixed(1)}
                       </p>
-                      <ul className="space-y-1 text-xs text-slate-200">
+                      <ul className="space-y-1 text-xs">
                         {split.teamA.map((p, pIdx) => (
                           <li
                             key={p.id}
-                            className="flex items-center justify-between rounded bg-slate-900/70 px-2 py-1"
+                            className="flex items-center justify-between rounded-sm bg-base-200 px-2 py-1"
                           >
                             <span className="truncate">
                               {p.nickname}
                               {pIdx === 0 && (
-                                <span className="ml-1 text-[10px] text-cyan-400">
-                                  ★
+                                <span className="ml-1 text-[10px] text-info">
+                                  C
                                 </span>
                               )}
                             </span>
-                            <span className="font-mono text-[10px] text-slate-500">
+                            <span className="font-mono text-[10px] text-base-content/50">
                               {p.mu.toFixed(0)}
                             </span>
                           </li>
@@ -452,24 +450,24 @@ export function DashboardClient({
                     </div>
 
                     <div>
-                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-400">
-                        Team B · T ({split.avgMuB.toFixed(1)})
+                      <p className="mb-1.5 text-[11px] font-semibold uppercase text-warning">
+                        Team B · {split.avgMuB.toFixed(1)}
                       </p>
-                      <ul className="space-y-1 text-xs text-slate-200">
+                      <ul className="space-y-1 text-xs">
                         {split.teamB.map((p, pIdx) => (
                           <li
                             key={p.id}
-                            className="flex items-center justify-between rounded bg-slate-900/70 px-2 py-1"
+                            className="flex items-center justify-between rounded-sm bg-base-200 px-2 py-1"
                           >
                             <span className="truncate">
                               {p.nickname}
                               {pIdx === 0 && (
-                                <span className="ml-1 text-[10px] text-orange-400">
-                                  ★
+                                <span className="ml-1 text-[10px] text-warning">
+                                  C
                                 </span>
                               )}
                             </span>
-                            <span className="font-mono text-[10px] text-slate-500">
+                            <span className="font-mono text-[10px] text-base-content/50">
                               {p.mu.toFixed(0)}
                             </span>
                           </li>
@@ -479,12 +477,12 @@ export function DashboardClient({
                   </div>
                 </div>
 
-                <div className="mt-4 flex gap-2 border-t border-slate-800 pt-3">
+                <div className="grid grid-cols-2 gap-2 border-t border-base-300 pt-3">
                   <button
                     type="button"
                     disabled={creatingVetoIdx !== null}
                     onClick={() => handleStartVeto(split, idx, "classic")}
-                    className="flex-1 rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+                    className="btn btn-xs btn-neutral"
                   >
                     Classic Veto
                   </button>
@@ -492,7 +490,7 @@ export function DashboardClient({
                     type="button"
                     disabled={creatingVetoIdx !== null}
                     onClick={() => handleStartVeto(split, idx, "premier")}
-                    className="flex-1 rounded-lg bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/40 transition hover:bg-amber-500/30 disabled:opacity-50"
+                    className="btn btn-xs btn-primary"
                   >
                     Premier Veto
                   </button>

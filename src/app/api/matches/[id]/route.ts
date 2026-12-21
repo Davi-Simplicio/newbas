@@ -57,14 +57,16 @@ export async function PATCH(
 
         // Move stats into match_participants
         db.prepare(
-          `INSERT INTO match_participants (match_id, player_id, team, kills, deaths, assists, damage, play_weight)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1.0)
+          `INSERT INTO match_participants (match_id, player_id, team, kills, deaths, assists, damage, headshots, flash_assists, play_weight)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0)
            ON CONFLICT(match_id, player_id) DO UPDATE SET
              team = excluded.team,
              kills = match_participants.kills + excluded.kills,
              deaths = match_participants.deaths + excluded.deaths,
              assists = match_participants.assists + excluded.assists,
-             damage = match_participants.damage + excluded.damage`
+             damage = match_participants.damage + excluded.damage,
+             headshots = match_participants.headshots + excluded.headshots,
+             flash_assists = match_participants.flash_assists + excluded.flash_assists`
         ).run(
           id,
           playerId,
@@ -72,7 +74,9 @@ export async function PATCH(
           entry.kills,
           entry.deaths,
           entry.assists,
-          entry.damage
+          entry.damage,
+          entry.headshots ?? 0,
+          entry.flash_assists ?? 0
         );
 
         const remaining = unmatched.filter((u) => u.steam_id64 !== steamId64);

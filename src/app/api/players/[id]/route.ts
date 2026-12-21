@@ -46,24 +46,35 @@ export async function PATCH(
         );
       }
 
-      if (typeof body.mu === "number" || typeof body.sigma === "number") {
+      if (
+        typeof body.mu === "number" ||
+        typeof body.sigma === "number" ||
+        typeof body.points === "number"
+      ) {
         const current = db
           .prepare(
-            `SELECT mu, sigma, matches_played FROM player_ratings WHERE player_id = ? AND game_id = ?`
+            `SELECT mu, sigma, points, matches_played FROM player_ratings WHERE player_id = ? AND game_id = ?`
           )
           .get(id, game.id) as
-          | { mu: number; sigma: number; matches_played: number }
+          | { mu: number; sigma: number; points: number; matches_played: number }
           | undefined;
 
         const nextMu = typeof body.mu === "number" ? body.mu : current?.mu ?? 25.0;
         const nextSigma =
           typeof body.sigma === "number" ? body.sigma : current?.sigma ?? 8.333;
+        const nextPoints =
+          typeof body.points === "number"
+            ? Math.max(0, Math.round(body.points))
+            : current?.points ?? 1000;
 
         db.prepare(
-          `INSERT INTO player_ratings (player_id, game_id, mu, sigma, matches_played)
-           VALUES (?, ?, ?, ?, 0)
-           ON CONFLICT(player_id, game_id) DO UPDATE SET mu = excluded.mu, sigma = excluded.sigma`
-        ).run(id, game.id, nextMu, nextSigma);
+          `INSERT INTO player_ratings (player_id, game_id, mu, sigma, points, matches_played)
+           VALUES (?, ?, ?, ?, ?, 0)
+           ON CONFLICT(player_id, game_id) DO UPDATE SET
+             mu = excluded.mu,
+             sigma = excluded.sigma,
+             points = excluded.points`
+        ).run(id, game.id, nextMu, nextSigma, nextPoints);
       }
     });
 

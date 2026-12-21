@@ -4,6 +4,7 @@ import { getDb, getDefaultGame, runInTransaction } from "@/lib/db";
 import { listPlayersWithStats } from "@/lib/queries";
 import { SEED_TIERS } from "@/lib/balancer";
 import { normalizeSteamId64 } from "@/lib/cs2-parser";
+import { getSeedPointsForTier } from "@/lib/ranks";
 
 export async function GET() {
   try {
@@ -42,6 +43,10 @@ export async function POST(req: Request) {
         : tier && SEED_TIERS[tier]
           ? SEED_TIERS[tier].sigma
           : 8.333;
+    const points =
+      typeof body.points === "number"
+        ? Math.max(0, Math.round(body.points))
+        : getSeedPointsForTier(tier);
 
     const game = getDefaultGame();
     const playerId = crypto.randomUUID();
@@ -52,8 +57,8 @@ export async function POST(req: Request) {
       ).run(playerId, nickname, steamId64, discordId);
 
       db.prepare(
-        `INSERT INTO player_ratings (player_id, game_id, mu, sigma, matches_played) VALUES (?, ?, ?, ?, 0)`
-      ).run(playerId, game.id, mu, sigma);
+        `INSERT INTO player_ratings (player_id, game_id, mu, sigma, points, matches_played) VALUES (?, ?, ?, ?, ?, 0)`
+      ).run(playerId, game.id, mu, sigma, points);
     });
 
     const players = listPlayersWithStats(true);

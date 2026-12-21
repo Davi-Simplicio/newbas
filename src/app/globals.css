@@ -1,27 +1,58 @@
 @import "tailwindcss";
+@plugin "daisyui";
 
-:root {
+@plugin "daisyui/theme" {
+  name: "newbas";
+  default: true;
+  prefersdark: true;
   color-scheme: dark;
+
+  --color-base-100: #171a1f;
+  --color-base-200: #111317;
+  --color-base-300: #262b33;
+  --color-base-content: #e5e7eb;
+
+  --color-primary: #4c7cb0;
+  --color-primary-content: #f8fafc;
+
+  --color-secondary: #5c6675;
+  --color-secondary-content: #f8fafc;
+
+  --color-accent: #c9a45c;
+  --color-accent-content: #111317;
+
+  --color-neutral: #22262e;
+  --color-neutral-content: #d1d5db;
+
+  --color-info: #5a82a6;
+  --color-info-content: #f8fafc;
+
+  --color-success: #3e8e63;
+  --color-success-content: #f8fafc;
+
+  --color-warning: #c9a45c;
+  --color-warning-content: #111317;
+
+  --color-error: #b84a4a;
+  --color-error-content: #f8fafc;
+
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.375rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
 }
 
-body {
-  background-color: #0b0e14;
-  color: #e2e8f0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
+@layer base {
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
 
-/* Custom subtle scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #0b0e14;
-}
-::-webkit-scrollbar-thumb {
-  background: #273142;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3b4963;
+  .font-mono,
+  td.font-mono,
+  th.font-mono {
+    font-variant-numeric: tabular-nums;
+  }
 }

@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS player_ratings (
   game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
   mu REAL NOT NULL DEFAULT 25.0,
   sigma REAL NOT NULL DEFAULT 8.333,
+  points INTEGER NOT NULL DEFAULT 1000,
   matches_played INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (player_id, game_id)
 );
@@ -90,6 +91,8 @@ CREATE TABLE IF NOT EXISTS match_participants (
   deaths INTEGER NOT NULL DEFAULT 0,
   assists INTEGER NOT NULL DEFAULT 0,
   damage INTEGER NOT NULL DEFAULT 0,
+  headshots INTEGER NOT NULL DEFAULT 0,
+  flash_assists INTEGER NOT NULL DEFAULT 0,
   play_weight REAL NOT NULL DEFAULT 1.0,
   PRIMARY KEY (match_id, player_id)
 );
@@ -136,6 +139,29 @@ export function getDb(): DatabaseSync {
 
   const db = new DatabaseSync(dbPath);
   db.exec(SCHEMA_SQL);
+
+  // Safe migration for existing local DBs: add headshots & flash_assists if missing
+  const mpCols = db
+    .prepare("PRAGMA table_info(match_participants)")
+    .all() as Array<{ name: string }>;
+  const colNames = new Set(mpCols.map((c) => c.name));
+  if (!colNames.has("headshots")) {
+    db.exec("ALTER TABLE match_participants ADD COLUMN headshots INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!colNames.has("flash_assists")) {
+    db.exec("ALTER TABLE match_participants ADD COLUMN flash_assists INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // Safe migration for player_ratings.points
+  const prCols = db
+    .prepare("PRAGMA table_info(player_ratings)")
+    .all() as Array<{ name: string }>;
+  const prColNames = new Set(prCols.map((c) => c.name));
+  if (!prColNames.has("points")) {
+    db.exec("ALTER TABLE player_ratings ADD COLUMN points INTEGER NOT NULL DEFAULT 1000");
+    // Backfill existing players reasonably from their current mu
+    db.exec("UPDATE player_ratings SET points = MAX(0, CAST(ROUND(1000 + (mu - 25.0) * 50.0) AS INTEGER))");
+  }
 
   // Seed default CS2 game if missing
   const existing = db.prepare("SELECT id FROM games WHERE slug = ?").get("cs2") as

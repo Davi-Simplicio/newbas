@@ -3,9 +3,9 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "GG Hub — CS2 Friend-Group Gaming Hub",
+  title: "Newbas — CS2 Match Hub",
   description:
-    "OpenSkill team balancer, real-time CS2 map veto, and automated match log ingestion for friend-group game nights.",
+    "Team balancer, map veto, player stats, and CS2 match log tracking.",
 };
 
 export default function RootLayout({
@@ -14,10 +14,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#0b0e14] text-slate-100 antialiased">
+    <html lang="en" data-theme="newbas">
+      <body className="min-h-screen bg-base-200 text-base-content antialiased">
         <Navbar />
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
           {children}
         </main>
       </body>

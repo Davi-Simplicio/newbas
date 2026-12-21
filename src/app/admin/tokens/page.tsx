@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  KeyRound,
-  Lock,
-  LogOut,
-  Plus,
-  Trash2,
-  Copy,
-  Check,
-  Terminal,
-} from "lucide-react";
+import { Check, Copy, LogOut } from "lucide-react";
 import type { IngestToken, PlayerWithStats } from "@/types/db";
 
 export default function AdminTokensPage() {
@@ -101,7 +92,11 @@ export default function AdminTokensPage() {
   }
 
   async function handleRevoke(id: string) {
-    if (!confirm("Revoke this ingest token? The host watcher using it will stop authenticating.")) {
+    if (
+      !confirm(
+        "Revoke this ingest token? The host watcher using it will stop authenticating."
+      )
+    ) {
       return;
     }
     const res = await fetch(`/api/admin/tokens/${id}`, { method: "DELETE" });
@@ -111,7 +106,9 @@ export default function AdminTokensPage() {
   }
 
   const appOrigin =
-    typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "http://localhost:3000";
 
   const batSnippet = newlyIssuedToken
     ? `@echo off
@@ -130,47 +127,40 @@ pause`
   }
 
   if (authenticated === null) {
-    return <p className="text-sm text-slate-500">Checking session...</p>;
+    return <p className="text-sm opacity-60">Checking session...</p>;
   }
 
   if (!authenticated) {
     return (
-      <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/15 ring-1 ring-amber-500/30">
-            <Lock className="h-5 w-5 text-amber-400" />
-          </div>
+      <div className="card card-border bg-base-100 mx-auto max-w-md">
+        <div className="card-body gap-4 p-6">
           <div>
-            <h1 className="text-lg font-bold text-white">Host / Admin Login</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="card-title text-lg">Host / Admin Login</h1>
+            <p className="text-xs opacity-70">
               Sign in to issue or revoke per-host CS2 log ingest tokens.
             </p>
           </div>
-        </div>
 
-        <form onSubmit={handleLogin} className="space-y-3">
-          <input
-            type="password"
-            required
-            placeholder="Admin password (default: gghub)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-          />
-          {loginError && (
-            <p className="text-xs text-rose-400">{loginError}</p>
-          )}
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
-          >
-            Unlock Token Manager
-          </button>
-        </form>
-        <p className="text-[11px] text-slate-500">
-          Set <code className="text-slate-300">ADMIN_PASSWORD</code> in{" "}
-          <code className="text-slate-300">.env.local</code> to change the local password.
-        </p>
+          <form onSubmit={handleLogin} className="space-y-3">
+            <input
+              type="password"
+              required
+              placeholder="Admin password (default: gghub)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input input-bordered w-full"
+            />
+            {loginError && <p className="text-xs text-error">{loginError}</p>}
+            <button type="submit" className="btn btn-primary btn-block">
+              Unlock Token Manager
+            </button>
+          </form>
+
+          <p className="text-[11px] opacity-60">
+            Set <code className="font-mono">ADMIN_PASSWORD</code> in{" "}
+            <code className="font-mono">.env.local</code> to change the local password.
+          </p>
+        </div>
       </div>
     );
   }
@@ -178,154 +168,139 @@ pause`
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <KeyRound className="h-6 w-6 text-amber-400" />
-          <div>
-            <h1 className="text-xl font-bold text-white">Host Ingest Tokens</h1>
-            <p className="text-xs text-slate-400">
-              Tokens are stored as SHA-256 hashes and verified with timing-safe comparison on{" "}
-              <code className="text-slate-300">POST /api/ingest/cs2</code>.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl font-bold">Host Ingest Tokens</h1>
+          <p className="text-xs opacity-70">
+            Stored as SHA-256 hashes and verified with timing-safe comparison on{" "}
+            <code className="font-mono">POST /api/ingest/cs2</code>.
+          </p>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700"
+          className="btn btn-sm btn-outline"
         >
-          <LogOut className="h-3.5 w-3.5" />
-          Sign Out
+          <LogOut className="h-4 w-4 stroke-[1.75]" />
+          Sign out
         </button>
       </div>
 
       {/* Create Token Form */}
-      <form
-        onSubmit={handleCreateToken}
-        className="rounded-xl border border-slate-800 bg-[#121722] p-4"
-      >
-        <h2 className="mb-3 text-sm font-semibold text-white">
-          Issue New Host Token
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input
-            type="text"
-            required
-            placeholder="Label (e.g. Host PC - Main)"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-          />
-          <select
-            value={ownerPlayerId}
-            onChange={(e) => setOwnerPlayerId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
-          >
-            <option value="">Owner (Optional)</option>
-            {players.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nickname}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={creating}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            {creating ? "Generating..." : "Generate Token"}
-          </button>
+      <form onSubmit={handleCreateToken} className="card card-border bg-base-100">
+        <div className="card-body gap-3 p-4">
+          <h2 className="card-title text-sm">Issue New Host Token</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              type="text"
+              required
+              placeholder="Label (e.g. Host PC - Main)"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              className="input input-sm input-bordered w-full"
+            />
+            <select
+              value={ownerPlayerId}
+              onChange={(e) => setOwnerPlayerId(e.target.value)}
+              className="select select-sm select-bordered w-full"
+            >
+              <option value="">Owner (Optional)</option>
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nickname}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={creating}
+              className="btn btn-sm btn-primary w-full"
+            >
+              {creating ? "Generating..." : "Generate Token"}
+            </button>
+          </div>
         </div>
       </form>
 
-      {/* Newly Issued Token (Shown Once) */}
+      {/* Newly Issued Token */}
       {newlyIssuedToken && (
-        <div className="rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-sm font-bold text-emerald-300">
-                Token Issued — Copy It Now (Shown Once)
-              </p>
-              <p className="font-mono text-xs text-white mt-1">
-                {newlyIssuedToken}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => copy(newlyIssuedToken, "token")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-            >
-              {copied === "token" ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              {copied === "token" ? "Copied Token" : "Copy Token"}
-            </button>
-          </div>
-
-          <div className="rounded-lg border border-slate-800 bg-[#0b0e14] p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
-                <Terminal className="h-3.5 w-3.5" />
-                Ready-to-use scripts/start-cs2-watcher.bat
-              </span>
+        <div className="card card-border border-success bg-base-100">
+          <div className="card-body gap-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-bold text-success">
+                  Token Issued — Copy It Now (Shown Once)
+                </p>
+                <p className="mt-1 font-mono text-xs">{newlyIssuedToken}</p>
+              </div>
               <button
                 type="button"
-                onClick={() => copy(batSnippet, "bat")}
-                className="text-xs font-medium text-emerald-400 hover:text-emerald-300"
+                onClick={() => copy(newlyIssuedToken, "token")}
+                className="btn btn-success btn-xs"
               >
-                {copied === "bat" ? "Copied!" : "Copy .bat"}
+                {copied === "token" ? (
+                  <Check className="h-3.5 w-3.5 stroke-[1.75]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 stroke-[1.75]" />
+                )}
+                {copied === "token" ? "Copied" : "Copy token"}
               </button>
             </div>
-            <pre className="overflow-x-auto font-mono text-[11px] text-emerald-300">
-              {batSnippet}
-            </pre>
+
+            <div className="rounded border border-base-300 bg-base-200 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold opacity-70">
+                  scripts/start-cs2-watcher.bat
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copy(batSnippet, "bat")}
+                  className="btn btn-ghost btn-xs text-success"
+                >
+                  {copied === "bat" ? "Copied!" : "Copy .bat"}
+                </button>
+              </div>
+              <pre className="overflow-x-auto font-mono text-[11px] text-success">
+                {batSnippet}
+              </pre>
+            </div>
           </div>
         </div>
       )}
 
       {/* Tokens Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#121722]">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase tracking-wider text-slate-400">
+      <div className="card card-border bg-base-100 overflow-hidden">
+        <table className="table table-sm table-zebra">
+          <thead>
             <tr>
-              <th className="px-4 py-3">Label</th>
-              <th className="px-4 py-3">Owner</th>
-              <th className="px-4 py-3">Created</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Action</th>
+              <th>Label</th>
+              <th>Owner</th>
+              <th>Created</th>
+              <th>Status</th>
+              <th className="text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody>
             {tokens.map((t) => (
-              <tr key={t.id} className="hover:bg-slate-800/35">
-                <td className="px-4 py-3 font-medium text-white">{t.label}</td>
-                <td className="px-4 py-3 text-slate-300">
-                  {t.owner_nickname || <span className="text-slate-600">—</span>}
-                </td>
-                <td className="px-4 py-3 text-xs text-slate-400">
+              <tr key={t.id}>
+                <td className="font-semibold">{t.label}</td>
+                <td>{t.owner_nickname || <span className="opacity-40">—</span>}</td>
+                <td className="text-xs opacity-70">
                   {new Date(t.created_at).toLocaleString()}
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {t.revoked_at ? (
-                    <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300">
-                      Revoked
-                    </span>
+                    <span className="badge badge-error badge-sm">Revoked</span>
                   ) : (
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-                      Active
-                    </span>
+                    <span className="badge badge-success badge-sm">Active</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right">
+                <td className="text-right">
                   {!t.revoked_at && (
                     <button
                       type="button"
                       onClick={() => handleRevoke(t.id)}
-                      className="inline-flex items-center gap-1 rounded bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/25"
+                      className="btn btn-ghost btn-xs text-error"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
                       Revoke
                     </button>
                   )}
@@ -334,10 +309,7 @@ pause`
             ))}
             {tokens.length === 0 && (
               <tr>
-                <td
-                  colSpan={5}
-                  className="px-4 py-8 text-center text-sm text-slate-500"
-                >
+                <td colSpan={5} className="py-8 text-center opacity-50">
                   No host ingest tokens issued yet.
                 </td>
               </tr>

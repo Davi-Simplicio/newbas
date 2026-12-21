@@ -1,21 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  UserPlus,
-  Trash2,
-  Edit3,
-  Check,
-  X,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import Link from "next/link";
 import type { PlayerWithStats } from "@/types/db";
+import { RankBadge } from "@/components/RankBadge";
 
 const TIER_PRESETS = [
-  { key: "low", label: "Low (μ=18)", mu: 18 },
-  { key: "mid", label: "Mid (μ=25)", mu: 25 },
-  { key: "high", label: "High (μ=32)", mu: 32 },
+  { key: "high", label: "1. Noob (1,400 PTS)" },
+  { key: "mid", label: "2. Bagre (1,000 PTS)" },
+  { key: "low", label: "3. Newba (800 PTS)" },
 ] as const;
 
 export default function PlayersPage() {
@@ -23,19 +16,16 @@ export default function PlayersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Add form state
   const [nickname, setNickname] = useState("");
   const [steamId64, setSteamId64] = useState("");
   const [discordId, setDiscordId] = useState("");
   const [seedTier, setSeedTier] = useState<"low" | "mid" | "high">("mid");
   const [submitting, setSubmitting] = useState(false);
 
-  // Inline edit state
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editNick, setEditNick] = useState("");
   const [editSteam, setEditSteam] = useState("");
-  const [editMu, setEditMu] = useState("25");
-  const [editSigma, setEditSigma] = useState("8.333");
+  const [editPoints, setEditPoints] = useState("1000");
 
   async function fetchPlayers() {
     setLoading(true);
@@ -87,8 +77,7 @@ export default function PlayersPage() {
     setEditingId(p.id);
     setEditNick(p.nickname);
     setEditSteam(p.steam_id64 || "");
-    setEditMu(String(p.mu));
-    setEditSigma(String(p.sigma));
+    setEditPoints(String(p.points));
   }
 
   async function saveEdit(id: string) {
@@ -100,8 +89,7 @@ export default function PlayersPage() {
         body: JSON.stringify({
           nickname: editNick.trim(),
           steam_id64: editSteam.trim() || null,
-          mu: Number(editMu),
-          sigma: Number(editSigma),
+          points: Number(editPoints),
         }),
       });
       const data = await res.json();
@@ -139,108 +127,100 @@ export default function PlayersPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <Users className="h-6 w-6 text-amber-400" />
-          <div>
-            <h1 className="text-xl font-bold text-white">Player Roster</h1>
-            <p className="text-xs text-slate-400">
-              Save each friend&apos;s SteamID64 once so CS2 logs map reliably across name changes.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl font-bold">Player Roster</h1>
+          <p className="text-xs opacity-70">
+            Save each friend&apos;s SteamID64 once so CS2 logs map reliably across name changes.
+          </p>
         </div>
         <button
           type="button"
           onClick={handleSeedDemo}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+          className="btn btn-sm btn-outline"
         >
-          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
           Load 10 Demo Players
         </button>
       </div>
 
       {/* Add Player Form */}
-      <form
-        onSubmit={handleAdd}
-        className="rounded-xl border border-slate-800 bg-[#121722] p-4"
-      >
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
-          <UserPlus className="h-4 w-4 text-amber-400" />
-          Add Friend to Roster
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <input
-            type="text"
-            required
-            placeholder="Nickname *"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            placeholder="SteamID64 or [U:1:...]"
-            value={steamId64}
-            onChange={(e) => setSteamId64(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            placeholder="Discord ID (optional)"
-            value={discordId}
-            onChange={(e) => setDiscordId(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
-          />
-          <select
-            value={seedTier}
-            onChange={(e) => setSeedTier(e.target.value as "low" | "mid" | "high")}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
-          >
-            {TIER_PRESETS.map((t) => (
-              <option key={t.key} value={t.key}>
-                Seed: {t.label}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 disabled:opacity-50"
-          >
-            {submitting ? "Adding..." : "Add Player"}
-          </button>
+      <form onSubmit={handleAdd} className="card card-border bg-base-100">
+        <div className="card-body gap-3 p-4">
+          <h2 className="card-title text-sm">Add Friend to Roster</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <input
+              type="text"
+              required
+              placeholder="Nickname *"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              className="input input-sm input-bordered w-full"
+            />
+            <input
+              type="text"
+              placeholder="SteamID64 or [U:1:...]"
+              value={steamId64}
+              onChange={(e) => setSteamId64(e.target.value)}
+              className="input input-sm input-bordered w-full font-mono"
+            />
+            <input
+              type="text"
+              placeholder="Discord ID (optional)"
+              value={discordId}
+              onChange={(e) => setDiscordId(e.target.value)}
+              className="input input-sm input-bordered w-full"
+            />
+            <select
+              value={seedTier}
+              onChange={(e) => setSeedTier(e.target.value as "low" | "mid" | "high")}
+              className="select select-sm select-bordered w-full"
+            >
+              {TIER_PRESETS.map((t) => (
+                <option key={t.key} value={t.key}>
+                  Seed: {t.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn btn-sm btn-primary w-full"
+            >
+              {submitting ? "Adding..." : "Add Player"}
+            </button>
+          </div>
+          {error && (
+            <div role="alert" className="alert alert-error alert-soft py-2 text-xs">
+              <span>{error}</span>
+            </div>
+          )}
         </div>
-        {error && (
-          <p className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-            {error}
-          </p>
-        )}
       </form>
 
       {/* Roster Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#121722]">
+      <div className="card card-border bg-base-100 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-800 bg-slate-900/60 text-xs uppercase tracking-wider text-slate-400">
+          <table className="table table-sm table-zebra">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Nickname</th>
-                <th className="px-4 py-3">SteamID64</th>
-                <th className="px-4 py-3 text-right">μ (Skill)</th>
-                <th className="px-4 py-3 text-right">σ (Uncert.)</th>
-                <th className="px-4 py-3 text-center">Matches</th>
-                <th className="px-4 py-3 text-center">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th>Nickname</th>
+                <th>Rank</th>
+                <th>SteamID64</th>
+                <th className="text-right">Points</th>
+                <th className="text-center">Matches</th>
+                <th className="text-center">Status</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="py-8 text-center opacity-60">
                     Loading roster...
                   </td>
                 </tr>
               ) : players.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={7} className="py-8 text-center opacity-60">
                     No players yet. Add your group above or load demo players.
                   </td>
                 </tr>
@@ -248,112 +228,105 @@ export default function PlayersPage() {
                 players.map((p) => {
                   const isEditing = editingId === p.id;
                   return (
-                    <tr key={p.id} className="hover:bg-slate-800/35">
-                      <td className="px-4 py-3 font-medium text-white">
+                    <tr key={p.id}>
+                      <td className="font-semibold">
                         {isEditing ? (
                           <input
                             value={editNick}
                             onChange={(e) => setEditNick(e.target.value)}
-                            className="w-36 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-sm text-white"
+                            className="input input-xs input-bordered w-32"
                           />
                         ) : (
-                          p.nickname
+                          <Link
+                            href={`/players/${p.id}`}
+                            className="hover:underline"
+                          >
+                            {p.nickname}
+                          </Link>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-300">
+                      <td>
+                        <RankBadge points={p.points} size="xs" />
+                      </td>
+                      <td className="font-mono text-xs">
                         {isEditing ? (
                           <input
                             value={editSteam}
                             onChange={(e) => setEditSteam(e.target.value)}
                             placeholder="7656119..."
-                            className="w-44 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-xs text-white"
+                            className="input input-xs input-bordered w-44 font-mono"
                           />
                         ) : (
-                          p.steam_id64 || (
-                            <span className="text-slate-600">Not linked</span>
-                          )
+                          p.steam_id64 || <span className="opacity-40">Not linked</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-amber-300">
+                      <td className="text-right font-mono">
                         {isEditing ? (
                           <input
                             type="number"
-                            step="0.1"
-                            value={editMu}
-                            onChange={(e) => setEditMu(e.target.value)}
-                            className="w-20 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-right text-xs text-white"
+                            step="10"
+                            value={editPoints}
+                            onChange={(e) => setEditPoints(e.target.value)}
+                            className="input input-xs input-bordered w-24 text-right font-mono"
                           />
                         ) : (
-                          p.mu.toFixed(2)
+                          p.points.toLocaleString()
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono text-slate-400">
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            step="0.1"
-                            value={editSigma}
-                            onChange={(e) => setEditSigma(e.target.value)}
-                            className="w-20 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-right text-xs text-white"
-                          />
-                        ) : (
-                          p.sigma.toFixed(2)
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-center font-mono text-xs text-slate-300">
+                      <td className="text-center font-mono text-xs">
                         {p.matches_played}
                       </td>
-                      <td className="px-4 py-3 text-center">
+                      <td className="text-center">
                         <button
                           type="button"
                           onClick={() => toggleActive(p)}
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                            p.is_active
-                              ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
-                              : "bg-slate-800 text-slate-400"
+                          className={`badge badge-sm cursor-pointer ${
+                            p.is_active ? "badge-success" : "badge-ghost"
                           }`}
                         >
                           {p.is_active ? "Active" : "Inactive"}
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-1.5">
+                      <td className="text-right">
+                        <div className="flex justify-end gap-1">
                           {isEditing ? (
                             <>
                               <button
                                 type="button"
                                 onClick={() => saveEdit(p.id)}
-                                className="rounded bg-emerald-500/20 p-1.5 text-emerald-300 hover:bg-emerald-500/30"
-                                title="Save"
+                                className="btn btn-xs btn-success"
                               >
-                                <Check className="h-4 w-4" />
+                                Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingId(null)}
-                                className="rounded bg-slate-800 p-1.5 text-slate-400 hover:bg-slate-700"
-                                title="Cancel"
+                                className="btn btn-xs btn-ghost"
                               >
-                                <X className="h-4 w-4" />
+                                Cancel
                               </button>
                             </>
                           ) : (
                             <>
+                              <Link
+                                href={`/players/${p.id}`}
+                                className="btn btn-xs btn-ghost"
+                              >
+                                Stats
+                              </Link>
                               <button
                                 type="button"
                                 onClick={() => startEdit(p)}
-                                className="rounded bg-slate-800 p-1.5 text-slate-300 hover:bg-slate-700"
-                                title="Edit"
+                                className="btn btn-xs btn-ghost"
                               >
-                                <Edit3 className="h-4 w-4" />
+                                Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDelete(p.id)}
-                                className="rounded bg-rose-500/15 p-1.5 text-rose-400 hover:bg-rose-500/25"
-                                title="Delete"
+                                className="btn btn-xs btn-ghost text-error"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                Delete
                               </button>
                             </>
                           )}
